@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>통합 학생 관리 프로그램</title>
+<style>
+  :root{
+    --bg:#F5F7FA;
+    --surface:#FFFFFF;
+    --surface-2:#F0F2F6;
+    --border:#E4E8EF;
+    --text:#1B2333;
+    --text-muted:#6B7280;
+    --primary:#3454D1;
+    --primary-dark:#2740A8;
+    --primary-soft:#E9EDFC;
+    --present:#1FA971;
+    --present-soft:#E4F7EE;
+    --late:#E8940C;
+    --late-soft:#FDF1DE;
+    --absent:#E14F63;
+    --absent-soft:#FCE7EA;
+    --radius:12px;
+    --radius-sm:8px;
+    --shadow:0 1px 2px rgba(20,30,60,0.04), 0 8px 24px -12px rgba(20,30,60,0.10);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",-apple-system,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{ font-family:"JetBrains Mono","SF Mono",Consolas,monospace; letter-spacing:-0.02em; }
+
+  button{ font-family:inherit; cursor:pointer; }
+  input, select{ font-family:inherit; }
+
+  /* ---------- 레이아웃 ---------- */
+  .app{
+    display:flex;
+    min-height:100vh;
+  }
+
+  .sidebar{
+    width:232px;
+    flex-shrink:0;
+    background:linear-gradient(180deg,#1B2333 0%,#222B40 100%);
+    color:#fff;
+    display:flex;
+    flex-direction:column;
+    padding:24px 16px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:0 8px 24px 8px;
+    border-bottom:1px solid rgba(255,255,255,0.09);
+    margin-bottom:20px;
+  }
+  .brand-mark{
+    width:34px;height:34px;border-radius:9px;
+    background:linear-gradient(135deg,#5C7CFA,#3454D1);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800; font-size:15px; color:#fff;
+    flex-shrink:0;
+  }
+  .brand-text .title{ font-size:14.5px; font-weight:700; line-height:1.3; }
+  .brand-text .sub{ font-size:11px; color:#9AA5C0; margin-top:1px; }
+
+  .nav{ display:flex; flex-direction:column; gap:4px; }
+  .nav-item{
+    display:flex; align-items:center; gap:11px;
+    padding:11px 12px;
+    border-radius:9px;
+    color:#B8C0D9;
+    font-size:14px;
+    font-weight:600;
+    background:transparent;
+    border:none;
+    text-align:left;
+    transition:background .15s ease, color .15s ease;
+  }
+  .nav-item .ic{ width:18px; text-align:center; font-size:15px; }
+  .nav-item:hover{ background:rgba(255,255,255,0.06); color:#fff; }
+  .nav-item.active{ background:var(--primary); color:#fff; }
+
+  .nav-footer{
+    margin-top:auto;
+    padding:12px 12px 0 12px;
+    font-size:11px;
+    color:#7A84A3;
+    border-top:1px solid rgba(255,255,255,0.09);
+  }
+
+  .main{
+    flex:1;
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .topbar{
+    height:66px;
+    flex-shrink:0;
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 28px;
+    position:sticky; top:0; z-index:5;
+  }
+  .topbar h1{ font-size:18px; margin:0; font-weight:800; letter-spacing:-0.01em; }
+  .topbar .date{ font-size:12.5px; color:var(--text-muted); }
+
+  .content{
+    padding:24px 28px 60px 28px;
+    max-width:1180px;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:340px 1fr;
+    gap:20px;
+    align-items:start;
+  }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:20px;
+  }
+  .card + .card{ margin-top:20px; }
+  .card h2{
+    font-size:15px; margin:0 0 16px 0; font-weight:800;
+    display:flex; align-items:center; gap:8px;
+  }
+  .card h2 .badge-count{
+    font-size:11px; font-weight:700; color:var(--primary);
+    background:var(--primary-soft); padding:2px 8px; border-radius:20px;
+  }
+
+  .field{ margin-bottom:12px; }
+  .field label{
+    display:block; font-size:12.5px; font-weight:700; color:var(--text-muted);
+    margin-bottom:6px;
+  }
+  .field input, .field select{
+    width:100%;
+    padding:10px 12px;
+    border:1.5px solid var(--border);
+    border-radius:var(--radius-sm);
+    font-size:13.5px;
+    color:var(--text);
+    background:#fff;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .field input:focus, .field select:focus{
+    outline:none;
+    border-color:var(--primary);
+    box-shadow:0 0 0 3px var(--primary-soft);
+  }
+  .field-row{ display:flex; gap:10px; }
+  .field-row .field{ flex:1; }
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:10px 16px;
+    border-radius:var(--radius-sm);
+    border:none;
+    font-size:13.5px;
+    font-weight:700;
+    transition:filter .15s ease, transform .05s ease;
+  }
+  .btn:active{ transform:translateY(1px); }
+  .btn-primary{ background:var(--primary); color:#fff; width:100%; }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-ghost{ background:var(--surface-2); color:var(--text); }
+  .btn-ghost:hover{ filter:brightness(0.97); }
+  .btn-danger-text{ background:transparent; color:var(--absent); padding:6px 8px; font-weight:700; font-size:12.5px; }
+  .btn-danger-text:hover{ background:var(--absent-soft); border-radius:6px; }
+  .btn-edit-text{ background:transparent; color:var(--primary); padding:6px 8px; font-weight:700; font-size:12.5px; }
+  .btn-edit-text:hover{ background:var(--primary-soft); border-radius:6px; }
+  .btn-sm{ padding:7px 12px; font-size:12.5px; }
+
+  table{ width:100%; border-collapse:collapse; }
+  thead th{
+    text-align:left; font-size:11.5px; color:var(--text-muted);
+    font-weight:700; text-transform:uppercase; letter-spacing:0.03em;
+    padding:0 10px 10px 10px; border-bottom:1.5px solid var(--border);
+  }
+  tbody td{
+    padding:12px 10px; font-size:13.5px; border-bottom:1px solid var(--border);
+    vertical-align:middle;
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background:#FAFBFD; }
+
+  .pill{
+    display:inline-flex; align-items:center; gap:5px;
+    padding:4px 10px; border-radius:20px; font-size:12px; font-weight:700;
+  }
+  .pill-present{ background:var(--present-soft); color:var(--present); }
+  .pill-late{ background:var(--late-soft); color:var(--late); }
+  .pill-absent{ background:var(--absent-soft); color:var(--absent); }
+  .pill-grade{ background:var(--surface-2); color:var(--text-muted); }
+
+  .dot{ width:6px; height:6px; border-radius:50%; background:currentColor; flex-shrink:0; }
+
+  .empty{
+    padding:40px 20px;
+    text-align:center;
+    color:var(--text-muted);
+    font-size:13.5px;
+  }
+  .empty .emoji{ font-size:26px; margin-bottom:8px; display:block; }
+
+  .status-choice{
+    display:flex; gap:8px; margin-bottom:14px;
+  }
+  .status-btn{
+    flex:1;
+    padding:12px 8px;
+    border-radius:var(--radius-sm);
+    border:1.5px solid var(--border);
+    background:#fff;
+    font-weight:700;
+    font-size:13px;
+    color:var(--text-muted);
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    transition:all .15s ease;
+  }
+  .status-btn .ic{ font-size:16px; }
+  .status-btn.sel-present.selected{ border-color:var(--present); background:var(--present-soft); color:var(--present); }
+  .status-btn.sel-late.selected{ border-color:var(--late); background:var(--late-soft); color:var(--late); }
+  .status-btn.sel-absent.selected{ border-color:var(--absent); background:var(--absent-soft); color:var(--absent); }
+
+  .stat-row{ display:flex; gap:10px; margin-bottom:18px; }
+  .stat-box{
+    flex:1;
+    background:var(--surface-2);
+    border-radius:var(--radius-sm);
+    padding:14px 14px;
+  }
+  .stat-box .n{ font-size:20px; font-weight:800; }
+  .stat-box .l{ font-size:11.5px; color:var(--text-muted); font-weight:700; margin-top:2px; }
+  .stat-box.acc .n{ color:var(--primary); }
+  .stat-box.warn .n{ color:var(--late); }
+
+  .ring-wrap{ display:flex; align-items:center; gap:8px; }
+  .ring{ flex-shrink:0; }
+  .ring-txt{ font-size:12px; font-weight:700; color:var(--text-muted); }
+
+  .section-title{
+    font-size:12.5px; font-weight:800; color:var(--text-muted);
+    text-transform:uppercase; letter-spacing:0.04em;
+    margin:22px 0 10px 0;
+  }
+  .section-title:first-child{ margin-top:0; }
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(16px);
+    background:#1B2333; color:#fff; padding:12px 20px; border-radius:10px;
+    font-size:13.5px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,0.25);
+    opacity:0; pointer-events:none; transition:all .25s ease; z-index:50;
+    display:flex; align-items:center; gap:8px;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast .dotgreen{ width:7px;height:7px;border-radius:50%;background:var(--present); }
+
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; }
+
+  .student-select-list{ display:flex; flex-direction:column; gap:6px; max-height:280px; overflow-y:auto; margin-bottom:4px; }
+  .student-chip{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:9px 12px; border-radius:var(--radius-sm); border:1.5px solid var(--border);
+    background:#fff; font-size:13px; font-weight:600;
+  }
+  .student-chip.selected{ border-color:var(--primary); background:var(--primary-soft); }
+  .student-chip button{ background:transparent; border:none; color:var(--primary); font-weight:700; font-size:12px; }
+
+  .score-cell{ font-weight:800; }
+  .score-high{ color:var(--present); }
+  .score-mid{ color:var(--late); }
+  .score-low{ color:var(--absent); }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:#D3D8E2; border-radius:8px; }
+
+  @media (max-width:920px){
+    .grid{ grid-template-columns:1fr; }
+    .sidebar{ width:76px; }
+    .brand-text, .nav-item span.label, .nav-footer{ display:none; }
+    .nav-item{ justify-content:center; }
+    .brand{ justify-content:center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 사이드바 -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">학</div>
+      <div class="brand-text">
+        <div class="title">스마트학원</div>
+        <div class="sub">학생 관리 시스템</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-tab="students"><span class="ic">👤</span><span class="label">학생 관리</span></button>
+      <button class="nav-item" data-tab="attendance"><span class="ic">🗓️</span><span class="label">출결 관리</span></button>
+      <button class="nav-item" data-tab="scores"><span class="ic">📊</span><span class="label">성적 관리</span></button>
+    </nav>
+    <div class="nav-footer">
+      데이터는 이 브라우저 화면에서만<br>유지됩니다 (새로고침 시 초기화).
+    </div>
+  </aside>
+
+  <!-- 메인 -->
+  <main class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">학생 관리</h1>
+      <div class="date" id="todayDate"></div>
+    </div>
+
+    <div class="content">
+
+      <!-- ========== 탭 1 : 학생 관리 ========== -->
+      <section class="tab-panel active" id="tab-students">
+        <div class="grid">
+          <div>
+            <div class="card">
+              <h2 id="studentFormTitle">학생 등록</h2>
+              <div class="field">
+                <label>이름</label>
+                <input type="text" id="stuName" placeholder="예: 김하늘">
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>학년</label>
+                  <select id="stuGrade">
+                    <option>초1</option><option>초2</option><option>초3</option>
+                    <option>초4</option><option>초5</option><option>초6</option>
+                    <option>중1</option><option>중2</option><option>중3</option>
+                    <option>고1</option><option>고2</option><option>고3</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>학교</label>
+                  <input type="text" id="stuSchool" placeholder="예: 서울중학교">
+                </div>
+              </div>
+              <button class="btn btn-primary" id="stuSubmitBtn" onclick="submitStudent()">학생 등록하기</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <h2>전체 학생 명단 <span class="badge-count" id="studentCountBadge">0명</span></h2>
+              <div id="studentTableWrap"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 탭 2 : 출결 관리 ========== -->
+      <section class="tab-panel" id="tab-attendance">
+        <div class="grid">
+          <div>
+            <div class="card">
+              <h2>출결 등록</h2>
+              <div class="field">
+                <label>학생 선택</label>
+                <select id="attStudentSelect"></select>
+              </div>
+              <div class="field">
+                <label>날짜</label>
+                <input type="date" id="attDate">
+              </div>
+              <div class="field">
+                <label>출결 상태</label>
+                <div class="status-choice">
+                  <button type="button" class="status-btn sel-present" data-status="출석" onclick="pickAttStatus('출석')">
+                    <span class="ic">✅</span>출석
+                  </button>
+                  <button type="button" class="status-btn sel-late" data-status="지각" onclick="pickAttStatus('지각')">
+                    <span class="ic">⏰</span>지각
+                  </button>
+                  <button type="button" class="status-btn sel-absent" data-status="결석" onclick="pickAttStatus('결석')">
+                    <span class="ic">❌</span>결석
+                  </button>
+                </div>
+              </div>
+              <button class="btn btn-primary" onclick="submitAttendance()">출결 기록 저장</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <h2>학생별 출석률</h2>
+              <div id="attendanceSummaryWrap"></div>
+            </div>
+            <div class="card">
+              <h2>출결 기록 <span class="badge-count" id="attCountBadge">0건</span></h2>
+              <div id="attendanceTableWrap"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 탭 3 : 성적 관리 ========== -->
+      <section class="tab-panel" id="tab-scores">
+        <div class="grid">
+          <div>
+            <div class="card">
+              <h2>테스트 결과 입력</h2>
+              <div class="field">
+                <label>학생 선택</label>
+                <select id="scoreStudentSelect"></select>
+              </div>
+              <div class="field">
+                <label>시험명</label>
+                <input type="text" id="scoreTestName" placeholder="예: 3월 모의고사 / 단원평가 1">
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>점수 (0~100)</label>
+                  <input type="number" id="scoreValue" placeholder="예: 85" min="0" max="100">
+                </div>
+                <div class="field">
+                  <label>날짜</label>
+                  <input type="date" id="scoreDate">
+                </div>
+              </div>
+              <button class="btn btn-primary" onclick="submitScore()">성적 저장</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <h2>학생별 평균 점수</h2>
+              <div id="scoreSummaryWrap"></div>
+            </div>
+            <div class="card">
+              <h2>전체 성적 목록 <span class="badge-count" id="scoreCountBadge">0건</span></h2>
+              <div id="scoreTableWrap"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"><span class="dotgreen"></span><span id="toastMsg"></span></div>
+
+<script>
+/* ==========================================================
+   데이터 저장소 (메모리 내 - 새로고침 시 초기화됨)
+   ========================================================== */
+let students = [];   // {id, name, grade, school}
+let attendance = []; // {id, studentId, date, status}
+let scores = [];     // {id, studentId, testName, score, date}
+
+let nextStudentId = 1;
+let nextAttId = 1;
+let nextScoreId = 1;
+
+let editingStudentId = null;
+let selectedAttStatus = "출석";
+
+/* ==========================================================
+   초기화
+   ========================================================== */
+function todayStr(){
+  const d = new Date();
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function init(){
+  const d = new Date();
+  const weekday = ['일','월','화','수','목','금','토'][d.getDay()];
+  document.getElementById('todayDate').textContent =
+    `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${weekday})`;
+  document.getElementById('attDate').value = todayStr();
+  document.getElementById('scoreDate').value = todayStr();
+
+  // 샘플 데이터로 시작 (바로 사용해볼 수 있도록)
+  students = [
+    {id:nextStudentId++, name:'김하늘', grade:'중2', school:'서울중학교'},
+    {id:nextStudentId++, name:'이도윤', grade:'고1', school:'한빛고등학교'},
+    {id:nextStudentId++, name:'박서연', grade:'초5', school:'대성초등학교'},
+  ];
+  attendance = [
+    {id:nextAttId++, studentId:1, date:todayStr(), status:'출석'},
+    {id:nextAttId++, studentId:2, date:todayStr(), status:'지각'},
+  ];
+  scores = [
+    {id:nextScoreId++, studentId:1, testName:'3월 단원평가', score:92, date:todayStr()},
+    {id:nextScoreId++, studentId:2, testName:'3월 단원평가', score:76, date:todayStr()},
+    {id:nextScoreId++, studentId:3, testName:'3월 단원평가', score:58, date:todayStr()},
+  ];
+
+  pickAttStatus('출석');
+  renderAll();
+  setupNav();
+}
+
+function setupNav(){
+  document.querySelectorAll('.nav-item').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+      document.getElementById('tab-'+tab).classList.add('active');
+      const titles = {students:'학생 관리', attendance:'출결 관리', scores:'성적 관리'};
+      document.getElementById('pageTitle').textContent = titles[tab];
+    });
+  });
+}
+
+function renderAll(){
+  renderStudentTable();
+  renderStudentSelects();
+  renderAttendanceSummary();
+  renderAttendanceTable();
+  renderScoreSummary();
+  renderScoreTable();
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+function getStudent(id){ return students.find(s=>s.id===id); }
+
+/* ==========================================================
+   1. 학생 관리
+   ========================================================== */
+function submitStudent(){
+  const name = document.getElementById('stuName').value.trim();
+  const grade = document.getElementById('stuGrade').value;
+  const school = document.getElementById('stuSchool').value.trim();
+
+  if(!name){ showToast('학생 이름을 입력해 주세요.'); return; }
+  if(!school){ showToast('학교명을 입력해 주세요.'); return; }
+
+  if(editingStudentId){
+    const s = getStudent(editingStudentId);
+    s.name = name; s.grade = grade; s.school = school;
+    showToast(`${name} 학생 정보를 수정했습니다.`);
+    editingStudentId = null;
+    document.getElementById('studentFormTitle').textContent = '학생 등록';
+    document.getElementById('stuSubmitBtn').textContent = '학생 등록하기';
+  } else {
+    students.push({id:nextStudentId++, name, grade, school});
+    showToast(`${name} 학생을 등록했습니다.`);
+  }
+
+  document.getElementById('stuName').value='';
+  document.getElementById('stuSchool').value='';
+  renderAll();
+}
+
+function editStudent(id){
+  const s = getStudent(id);
+  if(!s) return;
+  editingStudentId = id;
+  document.getElementById('stuName').value = s.name;
+  document.getElementById('stuGrade').value = s.grade;
+  document.getElementById('stuSchool').value = s.school;
+  document.getElementById('studentFormTitle').textContent = '학생 정보 수정';
+  document.getElementById('stuSubmitBtn').textContent = '수정 완료';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function deleteStudent(id){
+  const s = getStudent(id);
+  if(!s) return;
+  if(!confirm(`${s.name} 학생을 삭제하시겠습니까?\n관련 출결/성적 기록도 함께 삭제됩니다.`)) return;
+  students = students.filter(x=>x.id!==id);
+  attendance = attendance.filter(x=>x.studentId!==id);
+  scores = scores.filter(x=>x.studentId!==id);
+  showToast(`${s.name} 학생을 삭제했습니다.`);
+  renderAll();
+}
+
+function renderStudentTable(){
+  const wrap = document.getElementById('studentTableWrap');
+  document.getElementById('studentCountBadge').textContent = `${students.length}명`;
+
+  if(students.length===0){
+    wrap.innerHTML = `<div class="empty"><span class="emoji">📋</span>등록된 학생이 없습니다.<br>왼쪽에서 첫 학생을 등록해 보세요.</div>`;
+    return;
+  }
+
+  let rows = students.map(s=>{
+    const rate = attendanceRate(s.id);
+    return `
+      <tr>
+        <td style="font-weight:700;">${escapeHtml(s.name)}</td>
+        <td><span class="pill pill-grade">${escapeHtml(s.grade)}</span></td>
+        <td class="mono" style="color:var(--text-muted);">${escapeHtml(s.school)}</td>
+        <td>${rate===null ? '<span style="color:var(--text-muted);">기록 없음</span>' : renderRing(rate)}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn-edit-text" onclick="editStudent(${s.id})">수정</button>
+          <button class="btn-danger-text" onclick="deleteStudent(${s.id})">삭제</button>
+        </td>
+      </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead><tr><th>이름</th><th>학년</th><th>학교</th><th>출석률</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function renderStudentSelects(){
+  const optHtml = students.map(s=>`<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.grade)})</option>`).join('');
+  const attSel = document.getElementById('attStudentSelect');
+  const scoreSel = document.getElementById('scoreStudentSelect');
+  const prevAtt = attSel.value, prevScore = scoreSel.value;
+  attSel.innerHTML = optHtml || '<option value="">등록된 학생이 없습니다</option>';
+  scoreSel.innerHTML = optHtml || '<option value="">등록된 학생이 없습니다</option>';
+  if(students.some(s=>String(s.id)===prevAtt)) attSel.value = prevAtt;
+  if(students.some(s=>String(s.id)===prevScore)) scoreSel.value = prevScore;
+}
+
+/* ==========================================================
+   2. 출결 관리
+   ========================================================== */
+function pickAttStatus(status){
+  selectedAttStatus = status;
+  document.querySelectorAll('.status-btn').forEach(b=>{
+    b.classList.toggle('selected', b.dataset.status===status);
+  });
+}
+
+function submitAttendance(){
+  const studentId = Number(document.getElementById('attStudentSelect').value);
+  const date = document.getElementById('attDate').value;
+  if(!studentId){ showToast('학생을 먼저 등록/선택해 주세요.'); return; }
+  if(!date){ showToast('날짜를 선택해 주세요.'); return; }
+
+  const existing = attendance.find(a=>a.studentId===studentId && a.date===date);
+  if(existing){
+    existing.status = selectedAttStatus;
+    showToast('출결 기록을 갱신했습니다.');
+  } else {
+    attendance.push({id:nextAttId++, studentId, date, status:selectedAttStatus});
+    showToast('출결이 기록되었습니다.');
+  }
+  renderAll();
+}
+
+function deleteAttendance(id){
+  attendance = attendance.filter(a=>a.id!==id);
+  showToast('출결 기록을 삭제했습니다.');
+  renderAll();
+}
+
+function attendanceRate(studentId){
+  const recs = attendance.filter(a=>a.studentId===studentId);
+  if(recs.length===0) return null;
+  const scoreSum = recs.reduce((acc,r)=>{
+    if(r.status==='출석') return acc+1;
+    if(r.status==='지각') return acc+0.5;
+    return acc;
+  },0);
+  return Math.round((scoreSum/recs.length)*100);
+}
+
+function renderRing(rate){
+  const r = 15, c = 2*Math.PI*r;
+  const offset = c - (rate/100)*c;
+  let color = 'var(--present)';
+  if(rate<80) color = 'var(--late)';
+  if(rate<60) color = 'var(--absent)';
+  return `
+    <div class="ring-wrap">
+      <svg class="ring" width="36" height="36" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="4"/>
+        <circle cx="18" cy="18" r="${r}" fill="none" stroke="${color}" stroke-width="4"
+          stroke-dasharray="${c}" stroke-dashoffset="${offset}" stroke-linecap="round"
+          transform="rotate(-90 18 18)"/>
+      </svg>
+      <span class="ring-txt">${rate}%</span>
+    </div>`;
+}
+
+function renderAttendanceSummary(){
+  const wrap = document.getElementById('attendanceSummaryWrap');
+  if(students.length===0){
+    wrap.innerHTML = `<div class="empty"><span class="emoji">🗓️</span>학생을 먼저 등록해 주세요.</div>`;
+    return;
+  }
+  let rows = students.map(s=>{
+    const recs = attendance.filter(a=>a.studentId===s.id);
+    const p = recs.filter(a=>a.status==='출석').length;
+    const l = recs.filter(a=>a.status==='지각').length;
+    const a = recs.filter(a=>a.status==='결석').length;
+    const rate = attendanceRate(s.id);
+    return `
+      <tr>
+        <td style="font-weight:700;">${escapeHtml(s.name)}</td>
+        <td>${rate===null ? '-' : renderRing(rate)}</td>
+        <td class="mono">${p}</td>
+        <td class="mono">${l}</td>
+        <td class="mono">${a}</td>
+      </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead><tr><th>이름</th><th>출석률</th><th>출석</th><th>지각</th><th>결석</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function renderAttendanceTable(){
+  const wrap = document.getElementById('attendanceTableWrap');
+  document.getElementById('attCountBadge').textContent = `${attendance.length}건`;
+
+  if(attendance.length===0){
+    wrap.innerHTML = `<div class="empty"><span class="emoji">🗓️</span>기록된 출결이 없습니다.</div>`;
+    return;
+  }
+
+  const sorted = [...attendance].sort((a,b)=> b.date.localeCompare(a.date) || b.id-a.id);
+  let rows = sorted.map(a=>{
+    const s = getStudent(a.studentId);
+    if(!s) return '';
+    const pillClass = a.status==='출석' ? 'pill-present' : a.status==='지각' ? 'pill-late' : 'pill-absent';
+    return `
+      <tr>
+        <td class="mono">${a.date}</td>
+        <td style="font-weight:700;">${escapeHtml(s.name)}</td>
+        <td><span class="pill ${pillClass}"><span class="dot"></span>${a.status}</span></td>
+        <td><button class="btn-danger-text" onclick="deleteAttendance(${a.id})">삭제</button></td>
+      </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead><tr><th>날짜</th><th>이름</th><th>상태</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+/* ==========================================================
+   3. 성적 관리
+   ========================================================== */
+function submitScore(){
+  const studentId = Number(document.getElementById('scoreStudentSelect').value);
+  const testName = document.getElementById('scoreTestName').value.trim();
+  const scoreVal = Number(document.getElementById('scoreValue').value);
+  const date = document.getElementById('scoreDate').value;
+
+  if(!studentId){ showToast('학생을 먼저 등록/선택해 주세요.'); return; }
+  if(!testName){ showToast('시험명을 입력해 주세요.'); return; }
+  if(document.getElementById('scoreValue').value===''){ showToast('점수를 입력해 주세요.'); return; }
+  if(isNaN(scoreVal) || scoreVal<0 || scoreVal>100){ showToast('점수는 0~100 사이로 입력해 주세요.'); return; }
+  if(!date){ showToast('날짜를 선택해 주세요.'); return; }
+
+  scores.push({id:nextScoreId++, studentId, testName, score:scoreVal, date});
+  showToast('성적이 저장되었습니다.');
+
+  document.getElementById('scoreTestName').value='';
+  document.getElementById('scoreValue').value='';
+  renderAll();
+}
+
+function deleteScore(id){
+  scores = scores.filter(s=>s.id!==id);
+  showToast('성적 기록을 삭제했습니다.');
+  renderAll();
+}
+
+function scoreClass(v){
+  if(v>=80) return 'score-high';
+  if(v>=60) return 'score-mid';
+  return 'score-low';
+}
+
+function renderScoreSummary(){
+  const wrap = document.getElementById('scoreSummaryWrap');
+  if(students.length===0){
+    wrap.innerHTML = `<div class="empty"><span class="emoji">📊</span>학생을 먼저 등록해 주세요.</div>`;
+    return;
+  }
+  let rows = students.map(s=>{
+    const recs = scores.filter(sc=>sc.studentId===s.id);
+    const avg = recs.length ? Math.round(recs.reduce((a,c)=>a+c.score,0)/recs.length) : null;
+    return `
+      <tr>
+        <td style="font-weight:700;">${escapeHtml(s.name)}</td>
+        <td class="mono">${recs.length}회</td>
+        <td class="score-cell ${avg===null?'':scoreClass(avg)}">${avg===null ? '-' : avg+'점'}</td>
+      </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead><tr><th>이름</th><th>응시 횟수</th><th>평균 점수</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function renderScoreTable(){
+  const wrap = document.getElementById('scoreTableWrap');
+  document.getElementById('scoreCountBadge').textContent = `${scores.length}건`;
+
+  if(scores.length===0){
+    wrap.innerHTML = `<div class="empty"><span class="emoji">📊</span>기록된 성적이 없습니다.</div>`;
+    return;
+  }
+
+  const sorted = [...scores].sort((a,b)=> b.date.localeCompare(a.date) || b.id-a.id);
+  let rows = sorted.map(sc=>{
+    const s = getStudent(sc.studentId);
+    if(!s) return '';
+    return `
+      <tr>
+        <td class="mono">${sc.date}</td>
+        <td style="font-weight:700;">${escapeHtml(s.name)}</td>
+        <td>${escapeHtml(sc.testName)}</td>
+        <td class="score-cell ${scoreClass(sc.score)}">${sc.score}점</td>
+        <td><button class="btn-danger-text" onclick="deleteScore(${sc.id})">삭제</button></td>
+      </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead><tr><th>날짜</th><th>이름</th><th>시험명</th><th>점수</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+/* ==========================================================
+   유틸
+   ========================================================== */
+function escapeHtml(str){
+  return String(str)
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replaceAll('"','&quot;').replaceAll("'",'&#39;');
+}
+
+init();
+</script>
+</body>
+</html>
